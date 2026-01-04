@@ -1,0 +1,217 @@
+/* Google Font - trying to match modern sans-serif */
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+.login-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  background-color: #000000;
+  font-family: 'Inter', sans-serif;
+  padding: 60px;
+  /* Increased padding significantly */
+  box-sizing: border-box;
+}
+
+.login-content-wrapper {
+  display: flex;
+  width: 100%;
+  max-width: 1200px;
+  height: min(90vh, 800px);
+  /* Constrain height */
+  gap: 80px;
+  align-items: center;
+}
+
+/* Left Side */
+/* Left Side */
+.login-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  max-width: 400px;
+  /* Slightly reduced width */
+  margin-left: auto;
+}
+
+.login-title {
+  color: #fff;
+  font-size: 26px;
+  /* Reduced as requested */
+  font-weight: 600;
+  line-height: 1.3;
+  margin-bottom: 32px;
+  text-align: center;
+  letter-spacing: -0.02em;
+}
+
+.google-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  background-color: #fff;
+  color: #000;
+  border: none;
+  border-radius: 50px;
+  padding: 12px 16px;
+  /* Reduced */
+  font-size: 14px;
+  /* Reduced */
+  font-weight: 600;
+  cursor: pointer;
+  margin-bottom: 20px;
+  transition: transform 0.1s ease;
+  position: relative;
+}
+
+.google-btn:hover {
+  background-color: #f2f2f2;
+}
+
+.google-icon {
+  width: 18px;
+  /* Slightly smaller */
+  height: 18px;
+  margin-right: 10px;
+}
+
+.divider {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 20px;
+}
+
+.divider span {
+  color: #666;
+  /* Lighter */
+  font-size: 12px;
+  background-color: #000;
+  padding: 0 10px;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.input-group {
+  margin-bottom: 16px;
+  /* Reduced */
+}
+
+.input-group label {
+  display: block;
+  color: #a1a1aa;
+  /* More subtle */
+  font-size: 13px;
+  margin-bottom: 6px;
+  font-weight: 500;
+}
+
+.input-group input {
+  width: 100%;
+  padding: 12px 20px;
+  /* Reduced */
+  background-color: #0f0f0f;
+  border: 1px solid #27272a;
+  /* Darker border */
+  border-radius: 50px;
+  color: #fff;
+  font-size: 14px;
+  transition: border-color 0.2s;
+  box-sizing: border-box;
+}
+
+.input-group input:focus {
+  outline: none;
+  border-color: #52525b;
+}
+
+.input-group input::placeholder {
+  color: #52525b;
+}
+
+.login-submit-btn {
+  width: 100%;
+  padding: 12px;
+  /* Reduced */
+  border: none;
+  border-radius: 50px;
+  background-color: #F84F86;
+  color: white;
+  font-size: 14px;
+  /* Reduced */
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 8px;
+  transition: opacity 0.2s;
+}
+
+.login-submit-btn:hover {
+  opacity: 0.9;
+}
+
+.login-submit-btn:disabled {
+  background-color: #555;
+  cursor: not-allowed;
+}
+
+.error-message {
+  color: #ff5f57;
+  font-size: 14px;
+  margin-bottom: 16px;
+  text-align: center;
+}
+
+/* Right Side */
+.login-right {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: auto;
+  /* Push towards center */
+}
+
+.image-container {
+  width: 100%;
+  height: 100%;
+  max-width: 600px;
+  max-height: 500px;
+  /* Adjust as needed */
+  border-radius: 20px;
+  overflow: hidden;
+  position: relative;
+}
+
+.login-image {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  .login-content-wrapper {
+    flex-direction: column;
+    padding: 0;
+  }
+
+  .login-right {
+    display: none;
+    /* Hide image on mobile for simplicity, or stack it */
+  }
+
+  .login-left {
+    margin: 0;
+    width: 100%;
+    padding: 0 40px;
+    /* Increased from 20px */
+  }
+}
