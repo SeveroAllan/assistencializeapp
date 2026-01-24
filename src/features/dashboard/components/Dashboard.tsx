@@ -1,97 +1,360 @@
-import React, { useState, useEffect } from 'react'; // Re-trigger compilation
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import HomeScreen from './HomeScreen';
+import { AVAILABLE_APPS } from '../types/tabs';
 import { supabase } from '../../../lib/supabaseClient';
 import InstanceManager from './InstanceManager';
+import BillingPage from '../../billing/components/BillingPage';
+import ProfilePage from '../../profile/components/ProfilePage';
+import SettingsPage from '../../settings/components/SettingsPage';
 import './Dashboard.css';
+import './AnimatedTag.css';
+
+interface Tab {
+  id: number;
+  title: string;
+  url: string;
+  active: boolean;
+  isFixed?: boolean;
+  favicon?: string;
+  type?: string;
+}
+
+interface InstanceTabs {
+  [instanceId: string]: Tab[];
+}
+
+interface DownloadItem {
+  id: string;
+  fileName: string;
+  totalBytes: number;
+  receivedBytes: number;
+  state: 'progressing' | 'completed' | 'cancelled' | 'interrupted';
+  path?: string;
+}
 
 const Dashboard = () => {
   const navigate = useNavigate();
-  const [activeInstance, setActiveInstance] = useState<any>(null);
-  const [userEmail, setUserEmail] = useState<string>('Usuário');
-  //   Lifted state from InstanceManager
-  const [instances, setInstances] = useState<any[]>([]);
-  const [loading, setLoading] = useState(true);
 
-  // Track unread status: { [instanceId]: boolean }
-  const [unreadStatus, setUnreadStatus] = useState<{ [key: string]: boolean }>({});
-  // Track custom avatars: { [instanceId]: string }
-  const [customAvatars, setCustomAvatars] = useState<{ [key: string]: string }>({});
-  // Subscription limit (default 2 for free plan)
-  const [subscriptionLimit, setSubscriptionLimit] = useState<number>(2);
-
-  // Sidebar resizing state
-  const [sidebarWidth, setSidebarWidth] = useState(320);
-
-  const webviewsRef = React.useRef<{ [key: string]: any }>({});
+  // Downloads State
+  const [downloads, setDownloads] = useState<DownloadItem[]>([]);
+  const [isDownloadsOpen, setIsDownloadsOpen] = useState(false);
 
   useEffect(() => {
-    const getUser = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user && user.email) {
-        setUserEmail(user.email);
-
-        // Fetch subscription details
-        try {
-          const { data: subData } = await supabase
-            .from('user_subscriptions')
-            .select('*, plans(*)')
-            .eq('user_id', user.id)
-            .single();
-
-          if (subData && (subData as any).plans && (subData as any).plans.max_instances) {
-            setSubscriptionLimit((subData as any).plans.max_instances);
-          }
-        } catch (error) {
-          console.log("No subscription found or error fetching, defaulting to free tier.");
-        }
-      }
+    const onStart = (_: any, data: any) => {
+      setDownloads(prev => [{ ...data, receivedBytes: 0, state: 'progressing' }, ...prev]);
+      setIsDownloadsOpen(true); // Auto open on start? Maybe.
     };
-    getUser();
-    fetchInstances();
+    const onProgress = (_: any, data: any) => {
+      setDownloads(prev => prev.map(d => d.id === data.id ? { ...d, ...data } : d));
+    };
+    const onDone = (_: any, data: any) => {
+      setDownloads(prev => prev.map(d => d.id === data.id ? { ...d, ...data } : d));
+    };
+
+    window.electron?.ipcRenderer.on('download-started', onStart);
+    window.electron?.ipcRenderer.on('download-progress', onProgress);
+    window.electron?.ipcRenderer.on('download-done', onDone);
+
+    return () => {
+      // Cleanup listeners if possible, or just ignore (React 18 strict mode might duplicate events, but simpler is ok for now)
+      // Electron "on" adds listener. "removeListener" needed for cleanup.
+      // window.electron?.ipcRenderer.removeAllListeners('download-started');
+      // ...
+    };
   }, []);
 
-  // Poll for profile pictures
+  // Instance State
+  const [instances, setInstances] = useState<any[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [activeInstance, setActiveInstance] = useState<any>(null);
+
+  // User Profile
+  const [userProfile, setUserProfile] = useState<{ name: string, email: string | null, photo: string | null } | null>(null);
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
+
+  // Toggle User Menu
+  const toggleUserMenu = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    setIsUserMenuOpen(!isUserMenuOpen);
+  };
+
+  // Close User Menu on Click Outside
   useEffect(() => {
-    const interval = setInterval(() => {
-      Object.entries(webviewsRef.current).forEach(([id, webview]) => {
-        if (webview && !customAvatars[id]) {
+    const handleClickOutside = (event: MouseEvent) => {
+      // If clicking outside user-profile
+      if (isUserMenuOpen && !(event.target as Element).closest('.user-profile')) {
+        setIsUserMenuOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [isUserMenuOpen]);
+
+  // Tabs State: Keyed by instance ID
+  const [instanceTabs, setInstanceTabs] = useState<InstanceTabs>({});
+
+  // Plan Limits
+  const [connectedInstances, setConnectedInstances] = useState<string[]>([]);
+  const isFreePlan = true; // TODO: Fetch from profile
+
+  // Sidebar State
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const toggleSidebar = () => setIsSidebarCollapsed(prev => !prev);
+
+  // Billing Modal State -> Converted to Active View
+  const [activeView, setActiveView] = useState<'dashboard' | 'billing' | 'profile' | 'settings'>('dashboard');
+  const isBillingOpen = activeView === 'billing';
+  const openBilling = () => setActiveView('billing');
+  const closeBilling = () => setActiveView('dashboard');
+
+  // Auto-collapse sidebar when not in dashboard
+  useEffect(() => {
+    if (activeView !== 'dashboard') {
+      setIsSidebarCollapsed(true);
+    }
+  }, [activeView]);
+
+  // Security Check State for Free Plan Limit
+  const [securityCheckDone, setSecurityCheckDone] = useState(false);
+
+  // Reset security check when switching instances
+  useEffect(() => {
+    setSecurityCheckDone(false);
+  }, [activeInstance?.id]);
+
+  // Run security timer if needed
+  useEffect(() => {
+    if (!activeInstance) return;
+    // Note: This logic assumes connectedInstances is populated and order matters or containment matters
+    const isBlocked = isFreePlan && connectedInstances.indexOf(activeInstance.id) >= 2;
+
+    if (isBlocked && !securityCheckDone) {
+      const timer = setTimeout(() => {
+        setSecurityCheckDone(true);
+        openBilling(); // Redirect to payment page
+      }, 8000); // 8 seconds
+      return () => clearTimeout(timer);
+    }
+  }, [activeInstance, connectedInstances, isFreePlan, securityCheckDone]);
+
+  // Refs for webviews to control navigation
+  const webviewRefs = useRef<{ [key: string]: any }>({});
+  const activeInstanceIdRef = useRef<string | null>(null);
+
+  // Helper to get current instance's tabs
+  const currentTabs = activeInstance ? (instanceTabs[activeInstance.id] || []) : [];
+
+  // Sync Ref and Focus Active Webview
+  useEffect(() => {
+    activeInstanceIdRef.current = activeInstance?.id || null;
+    if (activeInstance) {
+      const activeTab = instanceTabs[activeInstance.id]?.find(t => t.active);
+      const wv = webviewRefs.current[`${activeInstance.id}-${activeTab?.id}`];
+      if (wv) setTimeout(() => { try { wv.focus(); } catch (e) { } }, 200);
+    }
+  }, [activeInstance, instanceTabs]);
+
+  // Check for Connected WhatsApp Sessions
+  useEffect(() => {
+    const checkInterval = setInterval(() => {
+      Object.keys(webviewRefs.current).forEach(key => {
+        const parts = key.split('-');
+        if (parts.length < 2) return;
+        const instId = parts[0];
+        const wv = webviewRefs.current[key];
+
+        if (wv && wv.executeJavaScript) {
           try {
-            // Attempt to extract profile picture from WhatsApp Web DOM
-            // Selector targets the header image. Might change if WhatsApp updates UI.
-            // header > div > div > img  is a common structure for the user profile
-            webview.executeJavaScript(`
-                         (function() {
-                             const img = document.querySelector('header img');
-                             return img ? img.src : null;
-                         })()
-                     `).then((src: string | null) => {
-              if (src && src.startsWith('http')) {
-                setCustomAvatars(prev => {
-                  if (prev[id] !== src) {
-                    return { ...prev, [id]: src };
-                  }
-                  return prev;
-                });
-              }
-            }).catch(() => { }); // Ignore errors if webview is not ready
-          } catch (e) { }
+            wv.executeJavaScript(`
+              (function() {
+                try {
+                  return !!document.querySelector('#side') || !!document.querySelector('[data-testid="chat-list"]');
+                } catch(e) { return false; }
+              })()
+            `).then((isConnected: boolean) => {
+              setConnectedInstances(prev => {
+                const has = prev.includes(instId);
+                if (isConnected && !has) return [...prev, instId];
+                if (!isConnected && has) return prev.filter(id => id !== instId);
+                return prev;
+              });
+            }).catch(() => { });
+          } catch (e) {
+            // Webview not ready
+          }
         }
       });
-    }, 3000); // Check every 3 seconds
+    }, 4000); // Check every 4s
 
-    return () => clearInterval(interval);
-  }, [customAvatars]);
+    return () => clearInterval(checkInterval);
+  }, []);
 
-  const fetchInstances = async () => {
+  const handleNewTab = () => {
+    if (!activeInstance) return;
+
+    const newTabId = Date.now();
+    const newTab: Tab = {
+      id: newTabId,
+      title: 'Nova Guia',
+      url: 'home',
+      type: 'home',
+      active: true
+    };
+
+    setInstanceTabs(prev => {
+      const instTabs = prev[activeInstance.id] || [];
+      // Deactivate others
+      const updatedTabs = instTabs.map(t => ({ ...t, active: false }));
+      return {
+        ...prev,
+        [activeInstance.id]: [...updatedTabs, newTab]
+      };
+    });
+  };
+
+  const handleTabClick = (id: number) => {
+    if (!activeInstance) return;
+    setInstanceTabs(prev => {
+      const instTabs = prev[activeInstance.id] || [];
+      const updatedTabs = instTabs.map(t => ({
+        ...t,
+        active: t.id === id
+      }));
+      return { ...prev, [activeInstance.id]: updatedTabs };
+    });
+  };
+
+  const handleTabClose = (e: React.MouseEvent, id: number) => {
+    e.stopPropagation();
+    if (!activeInstance) return;
+
+    setInstanceTabs(prev => {
+      const instTabs = prev[activeInstance.id] || [];
+
+      const tabToClose = instTabs.find(t => t.id === id);
+      if (tabToClose?.isFixed) return prev;
+
+      if (instTabs.length === 1) return prev;
+
+      const newTabs = instTabs.filter(t => t.id !== id);
+      // If closed active, activate last
+      if (!newTabs.some(t => t.active)) {
+        newTabs[newTabs.length - 1].active = true;
+      }
+      return { ...prev, [activeInstance.id]: newTabs };
+    });
+  };
+
+
+  // Ensure instances have tabs initialized so they can load in background
+  useEffect(() => {
+    if (instances.length > 0) {
+      setInstanceTabs(prev => {
+        const newTabs = { ...prev };
+        let changed = false;
+        // Iterate over all instances and create default tabs if missing
+        instances.forEach(inst => {
+          if (!newTabs[inst.id]) {
+            newTabs[inst.id] = [{
+              id: Date.now() + Math.random(), // Ensure unique IDs
+              title: 'WhatsApp',
+              url: 'https://web.whatsapp.com',
+              active: true,
+              isFixed: true
+            }];
+            changed = true;
+          }
+        });
+        return changed ? newTabs : prev;
+      });
+    }
+  }, [instances]);
+
+  // Clear unread status when selecting an instance
+  useEffect(() => {
+    if (activeInstance) {
+      setInstances(prev => prev.map(inst => {
+        if (inst.id === activeInstance.id) return { ...inst, hasUnread: false };
+        return inst;
+      }));
+    }
+  }, [activeInstance]);
+
+
+  // Navigation Handlers
+  const handleReload = () => {
+    if (!activeInstance) return;
+    const activeTab = instanceTabs[activeInstance.id]?.find(t => t.active);
+    if (activeTab) {
+      const refKey = `${activeInstance.id}-${activeTab.id}`;
+      const webview = webviewRefs.current[refKey];
+      if (webview) webview.reload();
+    }
+  };
+
+  const handleBack = () => {
+    if (!activeInstance) return;
+    const activeTab = instanceTabs[activeInstance.id]?.find(t => t.active);
+    if (activeTab) {
+      const refKey = `${activeInstance.id}-${activeTab.id}`;
+      const webview = webviewRefs.current[refKey];
+      if (webview && webview.canGoBack()) webview.goBack();
+    }
+  };
+
+  const handleForward = () => {
+    if (!activeInstance) return;
+    const activeTab = instanceTabs[activeInstance.id]?.find(t => t.active);
+    if (activeTab) {
+      const refKey = `${activeInstance.id}-${activeTab.id}`;
+      const webview = webviewRefs.current[refKey];
+      if (webview && webview.canGoForward()) webview.goForward();
+    }
+  };
+
+  const handleHome = () => {
+    if (!activeInstance) return;
+    const activeTab = instanceTabs[activeInstance.id]?.find(t => t.active);
+    if (activeTab) {
+      const refKey = `${activeInstance.id}-${activeTab.id}`;
+      const webview = webviewRefs.current[refKey];
+      if (webview) {
+        webview.loadURL('https://www.google.com');
+      }
+    }
+  };
+
+  const handleDownloads = () => {
+    // Open the system downloads folder
+    window.electron?.ipcRenderer.send('open-downloads');
+  };
+
+
+  // Fetch User & Instances
+  useEffect(() => {
+    const init = async () => {
+      // User
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        setUserProfile({
+          name: user.email?.split('@')[0] || 'User',
+          email: user.email || null,
+          photo: user.user_metadata?.avatar_url || null
+        });
+        fetchInstances(user.id);
+      }
+    };
+    init();
+  }, []);
+
+  const fetchInstances = async (userId: string) => {
     setLoading(true);
     try {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
-
       const { data, error } = await supabase
         .from('whatsapp_instances')
         .select('*')
-        .eq('user_id', user.id)
+        .eq('user_id', userId)
         .order('created_at', { ascending: true });
 
       if (error) throw error;
@@ -102,10 +365,11 @@ const Dashboard = () => {
           name: inst.name,
           active: false,
           status: 'offline',
+          hasUnread: false,
           avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${inst.name}`
         }));
         setInstances(formattedInstances);
-        // Set first instance as active if none selected
+        // Do not auto-select first one, let user select
         if (!activeInstance && formattedInstances.length > 0) {
           setActiveInstance(formattedInstances[0]);
         }
@@ -117,276 +381,397 @@ const Dashboard = () => {
     }
   };
 
-  const handleLogout = async () => {
-    try {
-      const { error } = await supabase.auth.signOut();
-      if (error) {
-        throw error;
-      }
-      navigate('/');
-    } catch (error: any) {
-      console.error('Error logging out:', error.message);
-    }
-  };
-
   const handleInstanceSelect = (inst: any) => {
     setActiveInstance(inst);
-    // Clear unread status when selected
-    setUnreadStatus(prev => ({
-      ...prev,
-      [inst.id]: false
-    }));
   };
 
-  // Merge instances with unread status and custom avatars
-  const instancesWithStatus = instances.map(inst => ({
-    ...inst,
-    hasUnread: !!unreadStatus[inst.id],
-    avatar: customAvatars[inst.id] || inst.avatar
-  }));
+  const getInitials = (name: string) => {
+    return name ? name.charAt(0).toUpperCase() : 'U';
+  };
 
   return (
     <div className="dashboard-container">
-      <aside
-        className="sidebar"
-        style={{ width: `${sidebarWidth}px`, minWidth: `${sidebarWidth}px` }}
-      >
-        <div className="window-controls">
-          <div className="control red" onClick={() => window.electron?.ipcRenderer.send('window-close')} title="Fechar"></div>
-          <div className="control yellow" onClick={() => window.electron?.ipcRenderer.send('window-minimize')} title="Minimizar"></div>
-          <div className="control green" onClick={() => window.electron?.ipcRenderer.send('window-maximize')} title="Expandir"></div>
-        </div>
-
-        <InstanceManager
-          instances={instancesWithStatus}
-          loading={loading}
-          activeInstanceId={activeInstance?.id}
-          onInstanceSelect={handleInstanceSelect}
-          onInstanceCreated={fetchInstances}
-        />
-
-        <div className="sidebar-footer-controls">
-          <div className="size-selector">
-            <button
-              className={sidebarWidth === 260 ? 'active' : ''}
-              onClick={() => setSidebarWidth(260)}
+      {/* HEADER: Tabs + Window Controls */}
+      <div className="title-bar">
+        <div className="tabs-container">
+          {currentTabs.map(tab => (
+            <div
+              key={tab.id}
+              className={`tab ${tab.active ? 'active' : ''} ${tab.isFixed ? 'fixed-tab' : ''} ${(tab.type === 'whatsapp' || tab.title?.toLowerCase().includes('whatsapp') || tab.url?.includes('whatsapp')) ? 'whatsapp-tab' : ''}`}
+              onClick={() => handleTabClick(tab.id)}
             >
-              Compacto
-            </button>
-            <button
-              className={sidebarWidth === 320 ? 'active' : ''}
-              onClick={() => setSidebarWidth(320)}
-            >
-              Normal
-            </button>
-            <button
-              className={sidebarWidth === 450 ? 'active' : ''}
-              onClick={() => setSidebarWidth(450)}
-            >
-              Largo
-            </button>
-          </div>
-        </div>
-      </aside>
-
-      <main className="main-content">
-        <header className="top-bar">
-          <div className="user-profile">
-            <img
-              src={`https://api.dicebear.com/7.x/initials/svg?seed=${userEmail}`}
-              alt="Profile"
-              className="user-avatar"
-            />
-            <span className="user-name">{userEmail}</span>
-            <button className="menu-dots" onClick={handleLogout} title="Sair">
-              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                <circle cx="12" cy="12" r="1" />
-                <circle cx="12" cy="5" r="1" />
-                <circle cx="12" cy="19" r="1" />
-              </svg>
-            </button>
-          </div>
-        </header>
-
-        <div className="content-area">
-          {instances.length === 0 && !loading && (
-            <div className="empty-state">
-              <p>Crie uma instância para começar</p>
+              {tab.favicon && (
+                <img src={tab.favicon} alt="" className="tab-favicon" />
+              )}
+              <span className="tab-title">{tab.title}</span>
+              {!tab.isFixed && (
+                <span className="tab-close" onClick={(e) => handleTabClose(e, tab.id)}>×</span>
+              )}
             </div>
+          ))}
+          {activeInstance && (
+            <button className="new-tab-btn" onClick={handleNewTab}>+</button>
           )}
+        </div>
 
-          {instances.map((inst, index) => {
-            // Lock if over limit AND connected (has detected avatar)
-            const isLocked = index >= subscriptionLimit && !!customAvatars[inst.id];
+        <div className="window-controls">
+          <div className="control-btn minimize" onClick={() => window.electron?.ipcRenderer.send('window-minimize')} title="Minimizar">
+            <svg width="10" height="1" viewBox="0 0 10 1" fill="none" stroke="currentColor" strokeWidth="1.2">
+              <path d="M1 0.5H9" />
+            </svg>
+          </div>
+          <div className="control-btn maximize" onClick={() => window.electron?.ipcRenderer.send('window-maximize')} title="Expandir">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
+              <rect x="1" y="1" width="8" height="8" />
+            </svg>
+          </div>
+          <div className="control-btn close" onClick={() => window.electron?.ipcRenderer.send('window-close')} title="Fechar">
+            <svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.2">
+              <path d="M1 1L9 9M9 1L1 9" />
+            </svg>
+          </div>
+        </div>
+      </div>
 
-            return (
-              <div
-                key={inst.id}
-                style={{
-                  display: activeInstance?.id === inst.id ? 'block' : 'none',
-                  height: '100%',
-                  width: '100%',
-                  position: 'relative'
-                }}
-              >
-                {isLocked && (
-                  <div className="glass-overlay">
-                    <div className="pricing-overlay-content">
-                      <div className="pricing-header">
-                        <h2>Precisa gerenciar <span>mais</span> contas?</h2>
-                        <p>Escolhe o melhor plano para você.</p>
-                      </div>
+      {/* NAV BAR: Back/Forward/Refresh + User Avatar */}
+      <div className="nav-bar">
+        <div className="nav-controls">
+          <button className="nav-btn" title="Voltar" onClick={handleBack}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M19 12H5M12 19l-7-7 7-7" /></svg>
+          </button>
+          <button className="nav-btn" title="Avançar" onClick={handleForward}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M12 5l7 7-7 7" /></svg>
+          </button>
+          <button className="nav-btn" title="Recarregar" onClick={handleReload}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 4v6h-6M1 20v-6h6" /><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15" /></svg>
+          </button>
+        </div>
 
-                      <div className="pricing-cards">
-                        {/* Plan 1 */}
-                        <div className="pricing-card">
-                          <div className="card-content">
-                            <div className="plan-header">
-                              <div className="plan-count">5</div>
-                              <div className="plan-label">Contas<br />ativas</div>
-                            </div>
+        <div className="nav-actions-right" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <button className="nav-action-btn" onClick={handleHome} title="Início">
+            <img src="/home-icon.svg" alt="Início" style={{ width: '24px', height: '24px' }} />
+          </button>
 
-                            <div className="plan-price-row">
-                              <span className="currency">R$</span>
-                              <span className="amount">8,99</span>
-                              <span className="period">no 1º mês</span>
-                            </div>
-                            <div className="sub-price">DEPOIS 29/MÊS</div>
+          <div className="downloads-container" style={{ position: 'relative' }}>
+            <button
+              className={`nav-action-btn ${isDownloadsOpen ? 'active' : ''}`}
+              onClick={(e) => { e.stopPropagation(); setIsDownloadsOpen(!isDownloadsOpen); }}
+              title="Downloads"
+            >
+              <img src="/download-square-02.svg" alt="Downloads" style={{ width: '24px', height: '24px' }} />
+            </button>
 
-                            <div className="separator"></div>
-
-                            <p className="features-title">E ainda garante:</p>
-                            <ul className="features-list">
-                              <li>Atualização anual</li>
-                              <li>Suporte priorizado</li>
-                              <li>Grupo vip de assistentes</li>
-                              <li>E-book estratégias de captação</li>
-                            </ul>
-
-                            <button
-                              className="invest-btn"
-                              // @ts-ignore
-                              onClick={() => window.electron?.openExternal('https://pay.kirvano.com/f4c46d8a-ba9c-4a7c-811d-5cae87b8c2cd')}
-                            >
-                              Investir nesse
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Plan 2 - Highlighted */}
-                        <div className="pricing-card highlight">
-                          <div className="badge-wrapper">
-                            <span className="badge yellow">Mais escolhido</span>
-                          </div>
-                          <div className="card-content">
-                            <div className="plan-header">
-                              <div className="plan-count">18</div>
-                              <div className="plan-label">Contas<br />ativas</div>
-                            </div>
-
-                            <div className="plan-price-row">
-                              <span className="currency">R$</span>
-                              <span className="amount">11,99</span>
-                              <span className="period">no 1º mês</span>
-                            </div>
-                            <div className="sub-price">DEPOIS 67/MÊS</div>
-
-                            <div className="separator"></div>
-
-                            <p className="features-title">E ainda garante:</p>
-                            <ul className="features-list">
-                              <li>Atualização anual</li>
-                              <li>Suporte priorizado</li>
-                              <li>Grupo vip de assistentes</li>
-                              <li>E-book estratégias de captação</li>
-                            </ul>
-
-                            <button
-                              className="invest-btn"
-                              // @ts-ignore
-                              onClick={() => window.electron?.openExternal('https://pay.kirvano.com/af396ba2-0632-459a-b824-6d7c00915b8e')}
-                            >
-                              Investir nesse
-                            </button>
-                          </div>
-                        </div>
-
-                        {/* Plan 3 - Lifetime */}
-                        <div className="pricing-card">
-                          <div className="badge-wrapper">
-                            <span className="badge pink">MENSALIDADE R$0,00</span>
-                          </div>
-                          <div className="card-content">
-                            <h3 className="plan-name-title">Vitálicio</h3>
-
-                            <div className="plan-price-row box-price">
-                              <span className="currency">R$</span>
-                              <span className="amount">397</span>
-                            </div>
-                            <div className="sub-price">PAGAMENTO ÚNICO</div>
-                            <p className="system-own">O sistema é seu!</p>
-
-                            <div className="separator"></div>
-
-                            <p className="features-title">E ainda garante:</p>
-                            <ul className="features-list">
-                              <li>Atualização anual</li>
-                              <li>Suporte priorizado</li>
-                              <li>Grupo vip de assistentes</li>
-                            </ul>
-
-                            <button
-                              className="invest-btn"
-                              // @ts-ignore
-                              onClick={() => window.electron?.openExternal('https://pay.kirvano.com/c0339270-73d6-48c4-b8a5-64ee59d77138')}
-                            >
-                              Investir nesse
-                            </button>
+            {isDownloadsOpen && (
+              <div className="downloads-dropdown">
+                <div className="downloads-header">
+                  <span>Downloads</span>
+                </div>
+                <div className="downloads-list">
+                  {downloads.length === 0 ? (
+                    <div className="no-downloads">Nenhum download recente</div>
+                  ) : (
+                    downloads.map(d => (
+                      <div key={d.id} className="download-item">
+                        <div className="download-info">
+                          <div className="download-name" title={d.fileName}>{d.fileName}</div>
+                          <div className="download-meta">
+                            {d.state === 'progressing' ? (
+                              <span className="download-progress-text">
+                                {Math.round((d.receivedBytes / d.totalBytes) * 100)}%
+                              </span>
+                            ) : (
+                              <span className={`download-status ${d.state}`}>
+                                {d.state === 'completed' ? 'Concluído' : 'Falhou'}
+                              </span>
+                            )}
                           </div>
                         </div>
                       </div>
+                    ))
+                  )}
+                </div>
+                <div className="downloads-footer" onClick={() => window.electron?.ipcRenderer.send('open-downloads')}>
+                  Abrir pasta de downloads
+                </div>
+              </div>
+            )}
+          </div>
 
-                      <div className="pricing-footer">
-                        <a href="#">Ficou com dúvidas? Clique aqui e fale com o time!</a>
-                      </div>
-                    </div>
+          <div className="tag-animated-container">
+            <div className="tag-animated-border" />
+            <div className="tag-content-wrapper">
+              <span>🎉</span>
+              <div className="tag-divider" />
+              <span className="tag-animated-text">Seja muito bem vinda!</span>
+
+              <div style={{ marginLeft: '8px', width: '20px', height: '20px', borderRadius: '50%', overflow: 'hidden', border: 'none' }}>
+                {userProfile?.photo ? (
+                  <img src={userProfile.photo} alt="User" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+                ) : (
+                  <div style={{ width: '100%', height: '100%', background: '#555', color: '#fff', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '10px' }}>
+                    {getInitials(userProfile?.name || 'U')}
                   </div>
                 )}
-
-                {/* @ts-ignore */}
-                <webview
-                  src="https://web.whatsapp.com/"
-                  partition={`persist:${inst.id}`}
-                  style={{ width: '100%', height: '100%', border: 'none' }}
-                  useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
-                  // @ts-ignore
-                  allowpopups="true"
-                  ref={(ref: any) => {
-                    if (ref) {
-                      webviewsRef.current[inst.id] = ref; // Store ref
-                      // Attach listener for title update
-                      const handleTitleUpdate = (e: any) => {
-                        const title = e.title;
-                        // Check for (N) pattern
-                        const match = title.match(/\((\d+)\)/);
-                        const hasUnread = !!match;
-
-                        setUnreadStatus(prev => {
-                          if (prev[inst.id] !== hasUnread) {
-                            return { ...prev, [inst.id]: hasUnread };
-                          }
-                          return prev;
-                        });
-                      };
-                      ref.addEventListener('page-title-updated', handleTitleUpdate);
-                    }
-                  }}
-                />
               </div>
-            )
-          })}
+            </div>
+
+          </div>
+
+          <div className="user-profile-dots user-profile" onClick={toggleUserMenu} style={{ marginLeft: '12px', cursor: 'pointer', position: 'relative', display: 'flex', alignItems: 'center' }}>
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" style={{ color: '#a1a1aa' }}>
+              <circle cx="12" cy="12" r="1" />
+              <circle cx="12" cy="5" r="1" />
+              <circle cx="12" cy="19" r="1" />
+            </svg>
+
+            {/* Dropdown Menu */}
+            {isUserMenuOpen && (
+              <div className="user-menu-dropdown" style={{ top: 'calc(100% + 10px)', right: 0 }}>
+                <div className="user-menu-header">
+                  <span className="user-name">{userProfile?.name}</span>
+                  <span className="user-email">{userProfile?.email}</span>
+                </div>
+                <button className="user-menu-item" onClick={() => console.log('Meu perfil')}>
+                  Meu perfil
+                </button>
+                <button className="user-menu-item" onClick={() => openBilling()}>
+                  Meu plano
+                </button>
+                <button className="user-menu-item" onClick={() => console.log('Configurações')}>
+                  Configurações
+                </button>
+                <div style={{ height: '1px', background: '#3f3f46', margin: '4px 0' }}></div>
+                <button
+                  className="user-menu-item"
+                  onClick={async () => {
+                    await supabase.auth.signOut();
+                    navigate('/');
+                  }}
+                  style={{ color: '#ef4444' }}
+                >
+                  Sair da minha conta Assistencialize
+                </button>
+              </div>
+            )}
+          </div>
         </div>
-      </main>
+      </div>
+
+      {/* WORKSPACE: Sidebar + Content */}
+      <div className="workspace-area">
+        <aside className={`sidebar ${isSidebarCollapsed ? 'collapsed' : ''}`}>
+          <InstanceManager
+            instances={instances}
+            loading={loading}
+            activeInstanceId={activeInstance?.id}
+            onInstanceSelect={handleInstanceSelect}
+            // @ts-ignore
+            isCollapsed={isSidebarCollapsed}
+            // @ts-ignore
+            toggleSidebar={toggleSidebar}
+            isSystemMenuMode={activeView !== 'dashboard'}
+            onSystemAction={(action) => {
+              if (action === 'profile') setActiveView('profile');
+              if (action === 'billing') setActiveView('billing');
+              if (action === 'settings') setActiveView('settings');
+            }}
+            onInstanceCreated={() => {
+              supabase.auth.getUser().then(({ data }) => {
+                if (data.user) fetchInstances(data.user.id);
+              });
+            }}
+          />
+        </aside>
+
+        <main className="main-content">
+          <div className="content-area">
+            {activeView === 'billing' && (
+              <div style={{ width: '100%', height: '100%', overflow: 'auto', background: '#000' }}>
+                <BillingPage onClose={closeBilling} userEmail={userProfile?.email} />
+              </div>
+            )}
+
+            {activeView === 'profile' && (
+              <ProfilePage user={userProfile || {}} onClose={() => setActiveView('dashboard')} />
+            )}
+
+            {activeView === 'settings' && (
+              <SettingsPage />
+            )}
+
+            {activeView === 'dashboard' && (
+              <>
+                {/* 
+                  Render ALL instances to keep webviews alive. 
+                  We only show the active one.
+                */}
+                {instances.map(inst => {
+                  const tabs = instanceTabs[inst.id];
+                  const isActiveInstance = activeInstance?.id === inst.id;
+
+                  // Only render if tabs exist (initialized)
+                  if (!tabs) return null;
+
+                  return (
+                    <div
+                      key={inst.id}
+                      style={{
+                        display: isActiveInstance ? 'block' : 'none',
+                        width: '100%',
+                        height: '100%',
+                        position: 'relative'
+                      }}
+                    >
+                      {isFreePlan && connectedInstances.indexOf(inst.id) >= 2 && (
+                        <>
+                          {!securityCheckDone ? (
+                            <div className="glass-overlay" style={{ flexDirection: 'column', gap: '24px' }}>
+                              <div style={{
+                                width: '80px',
+                                height: '80px',
+                                border: '6px solid #27272a',
+                                borderTop: '6px solid #ff4081',
+                                borderRadius: '50%',
+                                animation: 'spin 1s linear infinite'
+                              }}></div>
+                              <span style={{ fontSize: '24px', fontWeight: 600, color: '#fff', animation: 'pulse 1.5s infinite' }}>
+                                Conectando com segurança...
+                              </span>
+                              <style>{`
+                                       @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+                                       @keyframes pulse { 0% { opacity: 0.7; } 50% { opacity: 1; } 100% { opacity: 0.7; } }
+                                  `}</style>
+                            </div>
+                          ) : (
+                            <div className="glass-overlay">
+                              <div style={{ background: '#18181b', padding: '40px', borderRadius: '16px', border: '1px solid #27272a', display: 'flex', flexDirection: 'column', alignItems: 'center', maxWidth: '400px' }}>
+                                <h2>Limite Atingido</h2>
+                                <p style={{ color: '#a1a1aa', marginBottom: '24px' }}>
+                                  No plano gratuito você pode manter até 2 WhatsApps conectados simultaneamente.
+                                </p>
+                                <button onClick={() => openBilling()} style={{ width: '100%' }}>
+                                  Fazer Upgrade
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </>
+                      )}
+                      {tabs.map((tab) => (
+                        <div
+                          key={tab.id}
+                          style={{
+                            display: tab.active ? 'flex' : 'none',
+                            width: '100%',
+                            height: '100%',
+                            flexDirection: 'column'
+                          }}
+                        >
+                          {tab.url === 'home' ? (
+                            <HomeScreen
+                              instanceName={inst.name}
+                              onAppSelect={(type) => {
+                                const app = AVAILABLE_APPS.find(a => a.type === type);
+                                if (app) {
+                                  setInstanceTabs(prev => {
+                                    const instTabs = prev[inst.id] || [];
+                                    const updated = instTabs.map(t =>
+                                      t.id === tab.id
+                                        ? { ...t, url: app.url, title: app.title, type: app.type }
+                                        : t
+                                    );
+                                    return { ...prev, [inst.id]: updated };
+                                  });
+                                }
+                              }}
+                              onSearch={(query) => {
+                                const searchUrl = `https://www.google.com/search?q=${encodeURIComponent(query)}`;
+                                setInstanceTabs(prev => {
+                                  const instTabs = prev[inst.id] || [];
+                                  const updated = instTabs.map(t =>
+                                    t.id === tab.id
+                                      ? { ...t, url: searchUrl, title: query, type: 'browser' }
+                                      : t
+                                  );
+                                  return { ...prev, [inst.id]: updated };
+                                });
+                              }}
+                            />
+                          ) : (
+                            <webview
+                              src={tab.url}
+                              //@ts-ignore
+                              partition={`persist:instance_${inst.id}`}
+                              style={{ width: '100%', height: '100%', display: 'flex' }}
+                              ref={(el: any) => {
+                                if (el) {
+                                  webviewRefs.current[`${inst.id}-${tab.id}`] = el;
+
+                                  // Listen for title updates
+                                  const updateTitle = (e: any) => {
+                                    setInstanceTabs(prev => {
+                                      const instTabs = prev[inst.id]?.map(t => {
+                                        if (t.id === tab.id) return { ...t, title: e.title };
+                                        return t;
+                                      });
+                                      return { ...prev, [inst.id]: instTabs };
+                                    });
+
+                                    const title = e.title || "";
+                                    const match = title.match(/^\((\d+)\)/);
+                                    const hasUnread = match && parseInt(match[1]) > 0;
+
+                                    // Update unread status
+                                    if (hasUnread) {
+                                      setInstances(prev => prev.map(i => {
+                                        // Only mark unread if NOT active
+                                        if (i.id === inst.id && i.id !== activeInstanceIdRef.current) {
+                                          return { ...i, hasUnread: true };
+                                        }
+                                        return i;
+                                      }));
+                                    }
+                                  };
+                                  // Check if listener attached? 
+                                  // We might attach multiple listeners if ref callback fires often.
+                                  // However, React refs usually fire once on mount.
+                                  el.addEventListener('page-title-updated', updateTitle);
+
+                                  // Listen for favicon updates
+                                  el.addEventListener('page-favicon-updated', (e: any) => {
+                                    if (e.favicons && e.favicons.length > 0) {
+                                      setInstanceTabs(prev => {
+                                        const instTabs = prev[inst.id]?.map(t => {
+                                          if (t.id === tab.id) return { ...t, favicon: e.favicons[0] };
+                                          return t;
+                                        });
+                                        return { ...prev, [inst.id]: instTabs };
+                                      });
+                                    }
+                                  });
+                                }
+                              }}
+                              {...({ allowpopups: "true" } as any)}
+                              useragent="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/132.0.0.0 Safari/537.36"
+                            />
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  );
+                })}
+
+                {!activeInstance && (
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#aaa' }}>
+                    Selecione uma instância para começar
+                  </div>
+                )}
+              </>
+            )}
+          </div>
+        </main>
+      </div>
+
     </div>
   );
 };

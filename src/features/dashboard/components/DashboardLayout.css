@@ -1,0 +1,72 @@
+.dashboard-container {
+    display: flex;
+    flex-direction: column;
+    /* Muda para coluna: Topo + Corpo */
+    height: 100vh;
+    width: 100vw;
+    background-color: var(--app-bg-dark);
+    overflow: hidden;
+}
+
+/* Nova área do corpo (Sidebar + Main) */
+.workspace-area {
+    display: flex;
+    flex: 1;
+    /* Ocupa o restante da altura */
+    overflow: hidden;
+    position: relative;
+}
+
+/* Header Global no topo */
+.global-header {
+    width: 100%;
+    background-color: #121212;
+    border-bottom: 1px solid #27272a;
+    display: flex;
+    flex-direction: column;
+    z-index: 10;
+    -webkit-app-region: drag;
+    /* Permite arrastar janela pelo header */
+}
+
+/* Sidebar ajustada */
+.sidebar {
+    width: var(--sidebar-width);
+    min-width: var(--sidebar-width);
+    background-color: var(--app-bg-dark);
+    display: flex;
+    flex-direction: column;
+    padding: 1.5rem;
+    box-sizing: border-box;
+    /* Removemos o height 100vh pois agora é flex-child do workspace */
+    height: 100%;
+    border-right: 1px solid #27272a;
+    -webkit-app-region: no-drag;
+    /* Sidebar não arrasta mais a janela toda, header faz isso */
+}
+
+.main-content {
+    flex-grow: 1;
+    background-color: var(--app-bg-light);
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    height: 100%;
+}
+
+.content-area {
+    flex-grow: 1;
+    background-color: #f0f2f5;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    overflow: hidden;
+    height: 100%;
+}
+
+/* Permitir clique nos botões da topbar */
+.global-header button,
+.global-header .tab,
+.global-header input {
+    -webkit-app-region: no-drag;
+}

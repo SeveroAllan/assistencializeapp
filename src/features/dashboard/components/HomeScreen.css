@@ -1,0 +1,154 @@
+.home-screen {
+    width: 100%;
+    height: 100%;
+    background: #0a0a0a;
+    /* Pure dark per dashboard context or gradient */
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 60px 20px;
+    overflow-y: auto;
+    box-sizing: border-box;
+}
+
+.home-header {
+    text-align: center;
+    margin-bottom: 2rem;
+}
+
+.home-logo {
+    display: flex;
+    flex-direction: column;
+    /* Stack logo above name if needed, or side-by-side. Image shows logo above name? No, side by side or just logo. Let's keep flex-row or col based on SVG size. Image shows logo and 'lauth' text side by side. */
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin-bottom: 8px;
+    flex-direction: row;
+}
+
+.home-logo h1 {
+    font-size: 2.5rem;
+    font-weight: 700;
+    color: #ffffff;
+    margin: 0;
+    font-family: 'Manrope', sans-serif;
+    letter-spacing: -0.5px;
+}
+
+.search-bar {
+    width: 100%;
+    max-width: 600px;
+    background: #1c1c1e;
+    border: 1px solid #27272a;
+    border-radius: 12px;
+    padding: 14px 20px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 3rem;
+    transition: all 0.2s ease;
+}
+
+.search-bar:focus-within {
+    border-color: #52525b;
+    /* Subtle highlight */
+    background: #27272a;
+}
+
+.search-bar svg {
+    stroke: #71717a;
+    flex-shrink: 0;
+}
+
+.search-bar input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: #ffffff;
+    font-size: 14px;
+    font-family: 'Manrope', sans-serif;
+}
+
+.search-bar input::placeholder {
+    color: #52525b;
+}
+
+.apps-section {
+    width: 100%;
+    max-width: 600px;
+    /* Constrain width to keep grid tight */
+    text-align: center;
+}
+
+.section-title {
+    font-size: 0.8rem;
+    font-weight: 500;
+    color: #52525b;
+    margin-bottom: 1.5rem;
+    font-family: 'Manrope', sans-serif;
+}
+
+.apps-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    /* 4 columns */
+    gap: 1.5rem;
+    justify-items: center;
+}
+
+.app-card {
+    background: transparent;
+    border: none;
+    padding: 0;
+    cursor: pointer;
+    transition: transform 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: 100px;
+}
+
+.app-card:hover {
+    transform: translateY(-4px);
+}
+
+.app-card:hover .app-icon {
+    background: #27272a;
+}
+
+.app-icon {
+    width: 48px;
+    height: 48px;
+    background: #18181b;
+    border-radius: 50%;
+    /* Circle icons */
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.2rem;
+    color: #3b82f6;
+    /* Default blue-ish tint for icons */
+    transition: background 0.2s;
+}
+
+.app-info-centered {
+    text-align: center;
+}
+
+.app-title-simple {
+    font-size: 11px;
+    color: #d1d1d1;
+    font-family: 'Manrope', sans-serif;
+    font-weight: 500;
+    display: block;
+    line-height: 1.2;
+}
+
+@media (max-width: 600px) {
+    .apps-grid {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}

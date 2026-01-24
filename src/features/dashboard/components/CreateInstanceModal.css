@@ -1,0 +1,131 @@
+.modal-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.75);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    backdrop-filter: blur(4px);
+}
+
+.modal-content-new {
+    background: #121212;
+    padding: 40px;
+    border-radius: 16px;
+    width: 320px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.5), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+    position: relative;
+    border: 1px solid #27272a;
+}
+
+.avatar-upload-placeholder {
+    width: 100px;
+    height: 100px;
+    border-radius: 50%;
+    border: 1px dashed #52525b;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin-bottom: 2rem;
+    position: relative;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.avatar-upload-placeholder:hover {
+    border-color: #ff4081;
+    background: rgba(255, 255, 255, 0.02);
+}
+
+.avatar-text {
+    font-size: 12px;
+    color: #fff;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+}
+
+.optional-badge {
+    position: absolute;
+    top: 0;
+    right: -10px;
+    background: #8e2b46;
+    /* muted pink/red */
+    color: #fff;
+    font-size: 10px;
+    padding: 2px 8px;
+    border-radius: 10px;
+}
+
+.input-group {
+    width: 100%;
+    position: relative;
+    margin-bottom: 2.5rem;
+}
+
+.modal-input {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid #52525b;
+    padding: 8px 0;
+    color: #fff;
+    font-size: 1rem;
+    text-align: center;
+    outline: none;
+    transition: border-color 0.2s;
+}
+
+.modal-input:focus {
+    border-bottom-color: #ff4081;
+}
+
+.modal-input::placeholder {
+    color: #52525b;
+}
+
+.modal-actions-new {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
+.btn-cancel {
+    flex: 1;
+    background: #1f1f22;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    color: #71717a;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-cancel:hover {
+    background: #27272a;
+    color: #fff;
+}
+
+.btn-add {
+    flex: 1;
+    background: #ff4081;
+    border: none;
+    padding: 12px;
+    border-radius: 8px;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.btn-add:hover {
+    background: #f50057;
+    transform: translateY(-1px);
+}

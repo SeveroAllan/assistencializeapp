@@ -1,0 +1,111 @@
+.tab-bar {
+    background: #121212;
+    /* Fundo bem escuro */
+    padding: 0;
+    display: flex;
+    align-items: center;
+    height: 48px;
+    /* Espaço para controles de janela se necessário, ou padding left */
+    border-bottom: 1px solid #27272a;
+}
+
+.tabs-container {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    /* Sem gap, coladas */
+    flex: 1;
+    height: 100%;
+    overflow-x: auto;
+}
+
+.tab {
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    padding: 0 24px;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    min-width: fit-content;
+    position: relative;
+    color: #a1a1aa;
+}
+
+.tab:hover {
+    background: rgba(255, 255, 255, 0.03);
+    color: #fff;
+}
+
+.tab.active {
+    background: transparent;
+    color: #fff;
+}
+
+/* Linha rosa na aba ativa */
+.tab.active::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: #e91e63;
+}
+
+.tab-icon {
+    font-size: 1.1rem;
+    display: flex;
+    align-items: center;
+}
+
+.tab-title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+.tab-close {
+    margin-left: 8px;
+    opacity: 0;
+    padding: 4px;
+    border-radius: 50%;
+    color: #71717a;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+}
+
+.tab:hover .tab-close {
+    opacity: 1;
+}
+
+.tab-close:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}
+
+/* Botão Nova Aba */
+.new-tab-btn {
+    width: 32px;
+    height: 32px;
+    margin-left: 8px;
+    background: transparent;
+    border: none;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    color: #a1a1aa;
+}
+
+.new-tab-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+}

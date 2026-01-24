@@ -8,16 +8,22 @@ import Register from './features/auth/components/Register';
 import UpdateNotification from './features/updates/components/UpdateNotification';
 import './App.css';
 
+import Onboarding from './features/auth/components/Onboarding';
+
+import BillingPage from './features/billing/components/BillingPage';
+
 function App() {
   return (
     <AuthProvider>
       <UpdateNotification />
       <Router>
         <Routes>
-          <Route path="/" element={<Login />} />
+          <Route path="/" element={<Onboarding />} />
+          <Route path="/login" element={<Login />} />
           <Route path="/register" element={<Register />} />
           <Route element={<ProtectedRoute />}>
             <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/billing" element={<BillingPage />} />
           </Route>
         </Routes>
       </Router>

@@ -1,194 +1,342 @@
 .instance-manager {
   display: flex;
   flex-direction: column;
-  width: 100%;
+  height: 100%;
+  color: #a1a1aa;
+  font-family: 'Manrope', sans-serif;
 }
 
-/* Ensure the header inside looks good */
 .sidebar-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  margin-bottom: 24px;
-  padding-left: 4px;
-  /* Align with cards visual line if needed */
+  padding: 0 0.5rem 1.5rem 0.5rem;
+  margin-bottom: 0;
 }
 
 .sidebar-header h2 {
-  font-size: 16px;
-  font-weight: 600;
-  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  color: #e4e4e7;
   margin: 0;
-  letter-spacing: 0.5px;
+}
+
+.search-icon {
+  color: #a1a1aa;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+
+.search-icon:hover {
+  color: #fff;
 }
 
 .instance-list {
+  flex: 1;
+  overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 12px;
+  padding: 0 4px;
 }
 
+.instance-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.instance-list::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 4px;
+}
+
+
+
+/* Card da Instância */
 .instance-card {
   display: flex;
   align-items: center;
-  padding: 12px 12px;
-  /* Reduced padding from 12px 16px */
-  background-color: var(--card-bg);
+  padding: 20px 12px;
+  background-color: #212121;
   border-radius: 12px;
-  /* Slightly reduced radius */
   cursor: pointer;
   transition: all 0.2s ease;
-  border: 1px solid transparent;
-  /* Prevent layout shift */
   position: relative;
+  border: 2px solid transparent;
+  height: 48px;
 }
 
 .instance-card:hover {
-  background-color: var(--card-hover);
+  background-color: #3f3f46;
 }
 
+/* Estado Ativo: Borda Rosa */
 .instance-card.active {
-  background-color: transparent;
-  /* Or keep card-bg and add border */
-  border-color: var(--accent-pink);
-  box-shadow: 0 0 0 1px var(--accent-pink) inset;
-  /* Double border effect if needed, or just border */
+  border-color: #e91e63;
+  background-color: #212121;
 }
 
-/* Avatar removed/hidden via CSS just in case structure remains */
-.instance-avatar {
+/* Collapsed Mode Active State */
+.instance-manager.collapsed .instance-card {
+  padding: 0;
+  background-color: transparent;
+  height: auto;
+  justify-content: center;
+  margin-bottom: 0px;
+  border: none;
+}
+
+.instance-manager.collapsed .instance-card:hover {
+  background-color: transparent;
+  opacity: 0.8;
+}
+
+.instance-manager.collapsed .instance-card.active {
+  border-color: transparent;
+  background-color: transparent;
+}
+
+.instance-manager.collapsed .instance-card.active .instance-avatar,
+.instance-manager.collapsed .instance-card.active .default-avatar-placeholder {
+  border: 2px solid #e91e63;
+  /* Pink border directly on avatar */
+}
+
+
+.instance-manager.collapsed .instance-list {
+  gap: 3px;
+}
+
+/* Collapsed Mode Overrides */
+.instance-manager.collapsed .instance-avatar-wrapper {
+  margin-right: 0;
+  /* Centered, so no margin needed */
+  width: 35px;
+  height: 35px;
+}
+
+.instance-manager.collapsed .instance-avatar {
+  width: 35px;
+  height: 35px;
+  margin-right: 0;
+}
+
+.instance-manager.collapsed .default-avatar-placeholder {
+  width: 35px;
+  height: 35px;
+  font-size: 14px;
+}
+
+/* Hide Add New Button in Collapsed Mode */
+.instance-manager.collapsed .add-new-btn {
   display: none;
 }
 
-.instance-name {
-  font-size: 14px;
-  color: var(--text-primary);
-  font-weight: 500;
-  flex-grow: 1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+
+
+/* Instance Avatar Wrapper */
+.instance-avatar-wrapper {
+  margin-right: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  /* For badge */
+  overflow: visible;
+  /* Allow badge to stick out */
 }
 
-.status-dot {
-  width: 8px;
-  height: 8px;
+/* Unread Badge */
+.unread-badge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  width: 14px;
+  height: 14px;
+  background-color: #00e676;
+  border: 2px solid #1e1e24;
   border-radius: 50%;
-  background-color: var(--accent-green);
-  margin-left: 8px;
-  box-shadow: 0 0 4px var(--accent-green);
+  z-index: 10;
+  box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7);
+  animation: pulse-green 2s infinite;
 }
 
-@keyframes blink-green {
+
+@keyframes pulse-green {
   0% {
-    opacity: 1;
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7);
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 230, 118, 0.7);
   }
 
-  50% {
-    opacity: 0.8;
-    transform: scale(1.2);
-    box-shadow: 0 0 10px 2px rgba(37, 211, 102, 0.4);
+  70% {
+    transform: scale(1);
+    box-shadow: 0 0 0 6px rgba(0, 230, 118, 0);
   }
 
   100% {
-    opacity: 1;
-    transform: scale(1);
-    box-shadow: 0 0 0 0 rgba(37, 211, 102, 0.7);
+    transform: scale(0.95);
+    box-shadow: 0 0 0 0 rgba(0, 230, 118, 0);
   }
 }
 
-/* Options Menu */
+.default-avatar-placeholder {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background-color: #333;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 600;
+  font-size: 10px;
+  border: 1px solid #444;
+}
+
+.whatsapp-icon-wrapper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 8px;
+}
+
+.whatsapp-icon-small {
+  color: #25D366;
+  opacity: 0.8;
+  transition: opacity 0.2s;
+}
+
+.whatsapp-icon-small:hover {
+  opacity: 1;
+}
+
+.instance-avatar {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  object-fit: cover;
+  margin-right: 12px;
+  background-color: #18181b;
+}
+
+.instance-info {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  margin-right: 8px;
+}
+
+.instance-name {
+  font-size: 12px;
+  color: #fff;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: block;
+}
+
+/* Ícones à direita (WhatsApp + Menu) */
+.instance-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.whatsapp-icon {
+  width: 20px;
+  height: 20px;
+  color: #25D366;
+}
+
 .instance-options-wrapper {
   position: relative;
-  margin-left: auto;
-  /* Push to right */
-  line-height: 0;
+  display: flex;
+  align-items: center;
 }
 
 .instance-options-btn {
   background: transparent;
   border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
+  color: #71717a;
   padding: 4px;
-  /* Reduced padding */
-  border-radius: 4px;
-  opacity: 0;
-  /* Hidden by default */
-  transition: opacity 0.2s, background-color 0.2s;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-}
-
-.instance-card:hover .instance-options-btn,
-.instance-options-btn:focus,
-.instance-options-wrapper:focus-within .instance-options-btn {
-  opacity: 1;
-  /* Show on hover or focus */
+  border-radius: 4px;
+  transition: color 0.2s;
 }
 
 .instance-options-btn:hover {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: var(--text-primary);
+  color: #fff;
+  background-color: rgba(255, 255, 255, 0.05);
 }
 
+/* Menu Dropdown */
 .instance-dropdown {
   position: absolute;
   top: 100%;
   right: 0;
-  background-color: #27272a;
+  background-color: #18181b;
   border: 1px solid #3f3f46;
   border-radius: 8px;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   padding: 4px;
   z-index: 100;
-  /* Ensure it's above other elements */
   min-width: 120px;
-  display: flex;
-  flex-direction: column;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
 .instance-dropdown button {
+  display: block;
+  width: 100%;
+  text-align: left;
   background: transparent;
   border: none;
-  color: var(--text-primary);
   padding: 8px 12px;
-  text-align: left;
-  font-size: 13px;
+  color: #a1a1aa;
+  font-size: 12px;
   cursor: pointer;
   border-radius: 4px;
-  width: 100%;
 }
 
 .instance-dropdown button:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-}
-
-.instance-dropdown button.delete-btn {
-  color: #ff5f57;
+  background-color: #27272a;
+  color: #fff;
 }
 
 .instance-dropdown button.delete-btn:hover {
-  background-color: rgba(255, 95, 87, 0.1);
+  background-color: #3f1212;
+  color: #f87171;
 }
 
-.unread-dot {
-  width: 10px;
-  height: 10px;
-  min-width: 10px;
-  /* Prevent squishing */
-  border-radius: 50%;
-  background-color: #25d366;
-  margin-left: 8px;
-  margin-right: 4px;
-  /* Adjusted margin */
-  animation: blink-green 1.5s infinite;
+/* Botão Adicionar Novo (Footer) */
+.add-new-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px;
+  background-color: #27272a;
+  color: #e4e4e7;
+  border: none;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  margin-top: auto;
+  /* Empurra para o fundo */
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  transition: all 0.2s;
 }
 
-/* Modal Styles */
+.add-new-btn:hover {
+  background-color: #3f3f46;
+  color: #fff;
+}
+
+/* Modal */
 .modal-overlay {
   position: fixed;
   top: 0;
@@ -197,50 +345,47 @@
   bottom: 0;
   background-color: rgba(0, 0, 0, 0.7);
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: center;
   z-index: 1000;
-  backdrop-filter: blur(2px);
+  backdrop-filter: blur(4px);
 }
 
 .modal-content {
-  background-color: #1e1e24;
+  background-color: #18181b;
+  border: 1px solid #3f3f46;
   padding: 24px;
   border-radius: 12px;
-  width: 320px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
-  border: 1px solid #333;
+  width: 90%;
+  max-width: 320px;
 }
 
 .modal-content h3 {
-  margin-top: 0;
-  margin-bottom: 20px;
-  color: var(--text-primary);
-  font-size: 1.2rem;
+  margin: 0 0 16px 0;
+  color: #fff;
+  font-size: 1.1rem;
 }
 
 .modal-content input {
   width: 100%;
   padding: 10px;
-  margin-bottom: 20px;
+  background-color: #27272a;
+  border: 1px solid #3f3f46;
   border-radius: 6px;
-  border: 1px solid #444;
-  background-color: #09090b;
-  color: white;
-  font-size: 14px;
-  outline: none;
+  color: #fff;
+  margin-bottom: 16px;
   box-sizing: border-box;
-  /* Fix for width 100% plus padding */
 }
 
 .modal-content input:focus {
-  border-color: var(--accent-pink);
+  outline: none;
+  border-color: #e91e63;
 }
 
 .modal-actions {
   display: flex;
   justify-content: flex-end;
-  gap: 12px;
+  gap: 8px;
 }
 
 .modal-actions button {
@@ -248,25 +393,24 @@
   border-radius: 6px;
   border: none;
   cursor: pointer;
+  font-size: 12px;
   font-weight: 500;
-  transition: opacity 0.2s;
 }
 
 .cancel-btn {
   background-color: transparent;
-  color: var(--text-secondary);
+  color: #a1a1aa;
 }
 
 .cancel-btn:hover {
-  background-color: rgba(255, 255, 255, 0.05);
-  color: var(--text-primary);
+  color: #fff;
 }
 
 .create-btn {
-  background-color: var(--accent-pink);
+  background-color: #e91e63;
   color: white;
 }
 
 .create-btn:hover {
-  opacity: 0.9;
+  background-color: #d81b60;
 }

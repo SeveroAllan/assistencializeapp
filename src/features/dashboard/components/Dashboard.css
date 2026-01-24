@@ -1,471 +1,575 @@
 .dashboard-container {
-  display: flex;
-  height: 100vh;
   width: 100vw;
-  background-color: var(--app-bg-dark);
+  height: 100vh;
+  background-color: #323232;
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
 }
 
-.sidebar {
-  width: var(--sidebar-width);
-  min-width: var(--sidebar-width);
-  background-color: var(--app-bg-dark);
+.title-bar {
+  height: 40px;
   display: flex;
-  flex-direction: column;
-  padding: 1.5rem;
-  box-sizing: border-box;
+  align-items: flex-end;
+  /* Align tabs to bottom */
+  padding-left: 0;
+  /* Remove external padding */
   -webkit-app-region: drag;
-  /* Allow dragging the window from sidebar */
-}
-
-/* Exclude interactive elements from drag */
-.sidebar button,
-.sidebar .instance-card,
-.sidebar .control,
-.sidebar-resizer {
-  -webkit-app-region: no-drag;
-}
-
-.sidebar {
-  /* ... existing styles ... */
-  position: relative;
-  /* Ensure resizer is positioned relative to sidebar */
-}
-
-.sidebar-footer-controls {
-  margin-top: auto;
-  /* Push to bottom */
-  padding-top: 20px;
-  display: flex;
-  justify-content: center;
-}
-
-.size-selector {
-  background-color: #1e1e24;
-  /* Darker than sidebar */
-  padding: 4px;
-  border-radius: 8px;
-  display: flex;
-  gap: 2px;
-  border: 1px solid #333;
-}
-
-.size-selector button {
   background: transparent;
-  border: none;
-  color: #71717a;
-  padding: 6px 12px;
-  font-size: 11px;
-  font-weight: 500;
-  cursor: pointer;
-  border-radius: 6px;
-  transition: all 0.2s ease;
+  justify-content: space-between;
+  /* Space between tabs and controls */
 }
 
-.size-selector button:hover {
+/* Tabs Area */
+.tabs-container {
+  display: flex;
+  align-items: flex-end;
+  /* Ensure full height alignment if needed */
+  gap: 0;
+  height: 100%;
+  padding-top: 0;
+  /* Remove top padding */
+  overflow-x: auto;
+  -webkit-app-region: no-drag;
+  /* Interactable */
+  max-width: calc(100% - 150px);
+  /* Leave space for controls */
+}
+
+.tab {
+  background: #323232;
+  color: #aaa;
+  padding: 0 16px;
+  height: 100%;
+  /* Fill height */
+  display: flex;
+  align-items: center;
+  border-radius: 0;
+  /* Square tabs */
+  font-size: 12px;
+  cursor: pointer;
+  min-width: 200px;
+  max-width: 200px;
+  position: relative;
+  transition: background 0.2s;
+  user-select: none;
+  /* border-right removed in favor of pseudo-element separator */
+}
+
+.tab.fixed-tab.whatsapp-tab {
+  min-width: 160px;
+  max-width: 160px;
+}
+
+/* Tab Separator */
+.tab::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 1px;
+  height: 20px;
+  /* Small vertical line */
+  background-color: #52525b;
+  /* Visible grey separator */
+  z-index: 10;
+}
+
+/* Hide separator for the last tab and active tab/hovered tab if desired, 
+   but usually just hiding on last-child is enough or active. 
+   Let's keep it simple: visible for all except last one. */
+.tab:last-child::after {
+  display: none;
+}
+
+.tab.active::after {
+  display: none;
+}
+
+.tab:has(+ .tab.active)::after {
+  display: none;
+}
+
+.tab:hover {
+  background: #3a3a3a;
+  color: #ddd;
+}
+
+.tab.active {
+  background: #1B1B1B;
+  /* Slightly lighter for active */
   color: #fff;
 }
 
-.size-selector button.active {
-  background-color: #fff;
-  color: #000;
-  font-weight: 600;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+.tab.active.whatsapp-tab {
+  box-shadow: inset 0 -3px 0 0 #e91e63;
 }
 
+.tab-title {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-right: 8px;
+}
 
+.tab-favicon {
+  width: 16px;
+  height: 16px;
+  margin-right: 8px;
+  object-fit: contain;
+  flex-shrink: 0;
+}
 
+.tab-close {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  opacity: 0;
+  transition: opacity 0.2s, background 0.2s;
+}
+
+.tab:hover .tab-close {
+  opacity: 0.7;
+}
+
+.tab-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+  opacity: 1;
+}
+
+.new-tab-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  color: #aaa;
+  font-size: 20px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+  transition: background 0.2s;
+}
+
+.new-tab-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Window Controls */
 .window-controls {
   display: flex;
-  gap: 8px;
-  margin-bottom: 2rem;
+  gap: 0px;
+  -webkit-app-region: no-drag;
+  height: 100%;
+  align-items: flex-start;
+  /* Controls usually at top */
 }
 
-.control {
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-  cursor: pointer;
-  position: relative;
-}
-
-/* Hover effects for controls to show symbols like Mac */
-.control:hover::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  transform: translate(-50%, -50%);
-  color: rgba(0, 0, 0, 0.5);
-  font-size: 8px;
-  font-weight: bold;
-  font-family: sans-serif;
-}
-
-.control.red {
-  background-color: #ff5f57;
-}
-
-.control.red:hover::after {
-  content: '✕';
-}
-
-.control.yellow {
-  background-color: #febc2e;
-}
-
-.control.yellow:hover::after {
-  content: '−';
-}
-
-.control.green {
-  background-color: #28c840;
-}
-
-.control.green:hover::after {
-  content: '+';
-}
-
-.sidebar-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 2rem;
-}
-
-.sidebar-header h2 {
-  font-size: 1.25rem;
-  font-weight: 500;
-  color: var(--text-primary);
-  margin: 0;
-}
-
-.add-instance-btn {
-  background: transparent;
-  border: 1px solid #333;
-  color: var(--accent-pink);
-  border-radius: 12px;
-  /* Rounded square/circle squircle */
-  width: 32px;
+.control-btn {
+  width: 46px;
   height: 32px;
   display: flex;
   align-items: center;
   justify-content: center;
+  color: #fff;
   cursor: pointer;
-  transition: all 0.2s;
+  transition: background-color 0.2s;
 }
 
-.add-instance-btn:hover {
-  background: rgba(233, 30, 99, 0.1);
-  border-color: var(--accent-pink);
+.control-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
 }
 
-.main-content {
-  flex-grow: 1;
-  background-color: var(--app-bg-light);
-  border-top-left-radius: 0px;
-  /* Usually 0 unless floating */
+.control-btn.close:hover {
+  background-color: #e81123;
+  color: white;
+}
+
+/* content replaced by workspace-area */
+
+/* --- Workspace Area (Sidebar + Main Content) --- */
+.workspace-area {
+  display: flex;
+  flex: 1;
+  /* Take remaining height */
+  width: 100%;
+  overflow: hidden;
+}
+
+/* --- Sidebar --- */
+.sidebar {
+  width: 280px;
+  min-width: 280px;
+  height: 100%;
   display: flex;
   flex-direction: column;
+  background-color: #323232;
+  /* Sidebar bg */
+  border-right: 1px solid #27272a;
+  z-index: 50;
   position: relative;
+  padding: 16px;
+  /* Added internal padding */
+  transition: width 0.3s ease, min-width 0.3s ease, padding 0.3s ease;
 }
 
-.top-bar {
-  height: 60px;
-  display: flex;
-  justify-content: flex-end;
+.sidebar.collapsed {
+  width: 80px;
+  min-width: 80px;
+  padding: 16px 8px;
+  /* Reduce horizontal padding */
   align-items: center;
-  padding: 0 2rem;
-  background-color: var(--app-bg-dark);
-  /* Extends the dark theme top bar */
+  /* Center items when collapsed */
 }
 
-/* User Profile styling */
-.user-profile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  color: var(--text-primary);
-}
-
-.user-avatar {
-  width: 32px;
-  height: 32px;
-  border-radius: 50%;
-  object-fit: cover;
-}
-
-.user-name {
-  font-size: 0.9rem;
-  font-weight: 500;
-}
-
-.menu-dots {
-  background: none;
-  border: none;
-  color: var(--text-secondary);
-  cursor: pointer;
-  padding: 4px;
-}
-
-.menu-dots:hover {
-  color: var(--text-primary);
+/* --- Main Content --- */
+.main-content {
+  flex: 1;
+  height: 100%;
+  position: relative;
+  background-color: #424242;
+  /* Fallback or matches tab */
+  overflow: hidden;
 }
 
 .content-area {
-  flex-grow: 1;
-  background-color: #f0f2f5;
-  /* WhatsApp Web-ish background */
+  width: 100%;
+  height: 100%;
+  position: relative;
+  /* Matches active tab essentially */
+}
+
+/* Navigation Bar */
+.nav-bar {
+  height: 44px;
+  background-color: #1B1B1B;
+  /* Same as tabs potentially, or slightly different */
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 10px;
+  border-bottom: 1px solid #1B1B1B;
+  /* Separator */
+}
+
+.nav-controls {
+  display: flex;
+  gap: 8px;
+}
+
+.nav-btn {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: transparent;
+  color: #aaa;
+  cursor: pointer;
   display: flex;
   align-items: center;
   justify-content: center;
-  overflow: hidden;
+  transition: background 0.2s, color 0.2s;
 }
 
-.empty-state {
-  color: #54656f;
-  text-align: center;
+.nav-btn:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
 }
 
-/* Locked Instance Overlay */
-.glass-overlay {
+/* User Profile */
+.user-profile {
+  display: flex;
+  align-items: center;
+}
+
+.avatar-container {
+  width: 32px;
+  height: 32px;
+  padding: 3px;
+  border: 2px solid #e91e63;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+
+.avatar-img {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: cover;
+  display: block;
+}
+
+/* User Profile Dropdown */
+.user-profile {
+  position: relative;
+  /* For dropdown positioning */
+  cursor: pointer;
+}
+
+.user-menu-dropdown {
   position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background-color: rgba(0, 0, 0, 0.15);
-  /* More transparent to show background */
-  backdrop-filter: blur(5px);
-  /* Reduced blur */
+  top: 100%;
+  right: 8px;
+  margin-top: 8px;
+  /* Gap from avatar */
+  width: 250px;
+  background-color: #27272a;
+  border: 1px solid #3f3f46;
+  border-radius: 8px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 100;
-  padding: 20px;
+  flex-direction: column;
+  padding: 4px;
 }
 
-.pricing-overlay-content {
+.user-menu-header {
+  padding: 12px;
+  border-bottom: 1px solid #3f3f46;
+  margin-bottom: 4px;
+}
+
+.user-name {
+  font-size: 12px;
+  font-weight: 500;
+  color: #fff;
+  display: block;
+  margin-bottom: 2px;
+}
+
+.user-email {
+  font-size: 12px;
+  color: #a1a1aa;
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.user-menu-item {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  padding: 8px 12px;
   background: transparent;
   border: none;
-  border-radius: 0;
-  padding: 40px;
-  max-width: 1000px;
-  width: 95%;
-  box-shadow: none;
-  text-align: center;
-  color: #fff;
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.pricing-header h2 {
-  font-size: 2.5rem;
-  font-weight: 700;
-  margin: 0;
-  margin-bottom: 8px;
-  color: #fff;
-  /* White text */
-}
-
-.pricing-header h2 span {
-  color: #ff3366;
-  /* Pink accent */
-}
-
-.pricing-header p {
-  font-size: 1.1rem;
-  color: #ddd;
-  margin: 0;
-  margin-bottom: 40px;
-}
-
-.pricing-cards {
-  display: flex;
-  justify-content: center;
-  gap: 20px;
-  width: 100%;
-  flex-wrap: wrap;
-}
-
-.pricing-card {
-  background-color: #050505;
-  border-radius: 24px;
-  padding: 30px 20px;
-  color: #fff;
-  width: 260px;
-  position: relative;
-  display: flex;
-  flex-direction: column;
+  color: #a1a1aa;
+  font-size: 12px;
   text-align: left;
-  border: 1px solid #1a1a1a;
-  transition: transform 0.3s ease;
-}
-
-.pricing-card:hover {
-  transform: translateY(-5px);
-}
-
-.pricing-card.highlight {
-  border: 1px solid #333;
-  /* Slight border for highlight */
-}
-
-.badge-wrapper {
-  position: absolute;
-  top: -12px;
-  left: 0;
-  right: 0;
-  display: flex;
-  justify-content: center;
-}
-
-.badge {
-  padding: 6px 16px;
-  border-radius: 20px;
-  font-size: 0.8rem;
-  font-weight: 700;
-  text-transform: uppercase;
-}
-
-.badge.yellow {
-  background-color: #FFD700;
-  color: #000;
-}
-
-.badge.pink {
-  background-color: #ff3366;
-  color: #000;
-}
-
-.card-content {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-
-.plan-header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 20px;
-}
-
-.plan-count {
-  font-size: 4rem;
-  font-weight: 700;
-  color: #ff3366;
-  line-height: 1;
-}
-
-.plan-label {
-  font-size: 1rem;
-  font-weight: 600;
-  line-height: 1.2;
-}
-
-.plan-name-title {
-  font-size: 2.5rem;
-  color: #ff3366;
-  margin: 0 0 10px 0;
-  font-weight: 700;
-}
-
-.plan-price-row {
-  display: flex;
-  align-items: baseline;
-  gap: 4px;
-}
-
-.box-price {
-  margin-top: 10px;
-}
-
-.currency {
-  font-size: 1.2rem;
-  font-weight: 500;
-}
-
-.amount {
-  font-size: 2rem;
-  font-weight: 700;
-}
-
-.period {
-  font-size: 0.8rem;
-  color: #999;
-}
-
-.sub-price {
-  font-size: 0.8rem;
-  color: #666;
-  text-transform: uppercase;
-  margin-top: 4px;
-}
-
-.system-own {
-  margin: 20px 0 0 0;
-  font-size: 1rem;
-}
-
-.separator {
-  height: 1px;
-  background-color: #222;
-  margin: 20px 0;
-}
-
-.features-title {
-  font-size: 0.9rem;
-  margin-bottom: 12px;
-}
-
-.features-list {
-  list-style: none;
-  padding: 0;
-  margin: 0;
-  margin-bottom: auto;
-  /* Push button to bottom */
-}
-
-.features-list li {
-  font-size: 0.9rem;
-  color: #ccc;
-  margin-bottom: 8px;
-}
-
-.invest-btn {
-  background: transparent;
-  border: 1px solid #333;
-  color: #ff3366;
-  width: 100%;
-  padding: 12px;
-  border-radius: 50px;
-  font-weight: 600;
-  font-size: 1rem;
   cursor: pointer;
-  margin-top: 24px;
+  border-radius: 4px;
   transition: all 0.2s;
 }
 
-.invest-btn:hover {
-  background: rgba(255, 51, 102, 0.1);
-  border-color: #ff3366;
-}
-
-.pricing-footer {
-  margin-top: 40px;
-}
-
-.pricing-footer a {
+.user-menu-item:hover {
+  background-color: #3f3f46;
   color: #fff;
-  text-decoration: none;
-  font-size: 1rem;
-  opacity: 0.8;
 }
 
-.pricing-footer a:hover {
-  text-decoration: underline;
-  opacity: 1;
+.nav-action-btn {
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background-color 0.2s;
+  color: #a1a1aa;
+}
+
+.nav-action-btn:hover {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+
+/* Downloads Dropdown */
+.downloads-dropdown {
+  position: absolute;
+  top: 120%;
+  right: 0;
+  width: 320px;
+  background-color: #18181b;
+  border: 1px solid #3f3f46;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  z-index: 1000;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.downloads-header {
+  padding: 12px 16px;
+  border-bottom: 1px solid #27272a;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+  background-color: #27272a;
+}
+
+.downloads-list {
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 8px 0;
+}
+
+.no-downloads {
+  padding: 24px;
+  text-align: center;
+  color: #71717a;
+  font-size: 13px;
+}
+
+.download-item {
+  padding: 10px 16px;
+  border-bottom: 1px solid #27272a;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.download-item:last-child {
+  border-bottom: none;
+}
+
+.download-item:hover {
+  background-color: #27272a;
+}
+
+.download-info {
+  flex: 1;
+  overflow: hidden;
+}
+
+.download-name {
+  font-size: 13px;
+  color: #e4e4e7;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 4px;
+}
+
+.download-meta {
+  font-size: 11px;
+  color: #a1a1aa;
+  display: flex;
+  justify-content: space-between;
+}
+
+.download-status.completed {
+  color: #4caf50;
+}
+
+.download-status.cancelled,
+.download-status.interrupted {
+  color: #ef4444;
+}
+
+.download-progress-text {
+  color: #3b82f6;
+}
+
+.downloads-footer {
+  padding: 10px;
+  background-color: #27272a;
+  text-align: center;
+  color: #a1a1aa;
+  font-size: 12px;
+  cursor: pointer;
+  border-top: 1px solid #3f3f46;
+  transition: color 0.2s;
+}
+
+.downloads-footer:hover {
+  color: #fff;
+  background-color: #323232;
+}
+
+/* Scrollbar for downloads list */
+.downloads-list::-webkit-scrollbar {
+  width: 4px;
+}
+
+.downloads-list::-webkit-scrollbar-thumb {
+  background: #3f3f46;
+  border-radius: 2px;
+}
+
+/* Tag Recado (Shine Border) */
+.tag-recado {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5px;
+  /* Border width */
+  border-radius: 9999px;
+  background: transparent;
+  margin-right: 12px;
+  overflow: hidden;
+}
+
+.tag-recado::before {
+  content: "";
+  position: absolute;
+  top: -50%;
+  left: -50%;
+  width: 200%;
+  height: 200%;
+  background: conic-gradient(transparent,
+      #A07CFE,
+      #FE8FB5,
+      #FFBE7B,
+      transparent 60%);
+  animation: shine-rotate 4s linear infinite;
+}
+
+.tag-content {
+  position: relative;
+  z-index: 1;
+  background: #18181b;
+  border-radius: 9999px;
+  padding: 6px 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@keyframes shine-rotate {
+  from {
+    transform: rotate(0deg);
+  }
+
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.tag-recado .emoji {
+  font-size: 16px;
+}
+
+.tag-recado .divider {
+  color: #3f3f46;
+  margin: 0 2px;
+  font-weight: 300;
 }
