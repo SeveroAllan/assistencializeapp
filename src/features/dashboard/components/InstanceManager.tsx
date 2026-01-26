@@ -112,6 +112,7 @@ const InstanceManager: React.FC<InstanceManagerProps> = ({
           .getPublicUrl(filePath);
 
         avatarUrl = publicUrlData.publicUrl;
+        console.log('DEBUG: Avatar Public URL generated:', avatarUrl); // DEBUG log
       }
 
       if (editingInstance) {
@@ -141,7 +142,7 @@ const InstanceManager: React.FC<InstanceManagerProps> = ({
       closeModal();
     } catch (err: any) {
       console.error('Error saving instance:', err.message);
-      setError('Erro ao salvar instância.');
+      setError(err.message || 'Erro ao salvar instância.');
     }
   };
 
@@ -282,8 +283,18 @@ const InstanceManager: React.FC<InstanceManagerProps> = ({
               }}
             >
               <div className="instance-avatar-wrapper">
-                {(instance.avatar && !instance.avatar.includes('avataaars')) ? (
-                  <img src={instance.avatar} alt={instance.name} className="instance-avatar" />
+                {instance.avatar ? (
+                  <img
+                    src={`${instance.avatar}?t=${Date.now()}`}
+                    alt={instance.name}
+                    className="instance-avatar"
+                    onError={(e) => {
+                      // Fallback: hide image if it fails to load so placeholder behind it (if any) shows? 
+                      // Actually, let's just create a better structure in next step if this fails.
+                      (e.target as HTMLImageElement).style.display = 'none';
+                      // Force showing placeholder sibling? Too complex without component refactor.
+                    }}
+                  />
                 ) : (
                   <div className="default-avatar-placeholder">
                     P{index + 1}

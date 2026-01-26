@@ -412,7 +412,7 @@ body {
 /* ===== FEATURES MODERN ===== */
 .features-modern {
     padding: var(--spacing-xl) 0;
-    background: var(--bg-dark-light);
+    background: #050505; /* Fundo ligeiramente mais escuro para contraste */
 }
 
 .section-header-modern {
@@ -439,16 +439,19 @@ body {
 }
 
 .feature-modern {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    background: #1a1a1a; /* Mais claro que o fundo da seção */
+    border: 1px solid #333333; /* Borda mais visível */
     border-radius: 12px;
     padding: var(--spacing-md);
     transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3); /* Sombra para profundidade */
 }
 
 .feature-modern:hover {
     border-color: var(--primary);
     transform: translateY(-4px);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5); /* Sombra maior no hover */
+    background: #202020; /* Ligeiramente mais claro no hover */
 }
 
 .feature-icon-modern {
@@ -460,6 +463,7 @@ body {
     align-items: center;
     justify-content: center;
     margin-bottom: var(--spacing-sm);
+    box-shadow: 0 4px 12px rgba(233, 30, 99, 0.3); /* Glow no ícone */
 }
 
 .feature-icon-modern svg {
@@ -470,6 +474,7 @@ body {
     font-size: 1.125rem;
     font-weight: 600;
     margin-bottom: 0.5rem;
+    color: #ffffff; /* Garante contraste no título */
 }
 
 .feature-modern p {
@@ -517,7 +522,7 @@ body {
 /* ===== PRICING MODERN ===== */
 .pricing-modern {
     padding: var(--spacing-xl) 0;
-    background: var(--bg-dark-light);
+    background: #050505;
 }
 
 .pricing-cards {
@@ -529,22 +534,25 @@ body {
 }
 
 .pricing-card {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    background: #1a1a1a;
+    border: 1px solid #333333;
     border-radius: 12px;
     padding: var(--spacing-md);
     position: relative;
     transition: all 0.3s ease;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.3);
 }
 
 .pricing-card:hover {
     transform: translateY(-4px);
     border-color: var(--primary);
+    box-shadow: 0 12px 24px rgba(0, 0, 0, 0.5);
 }
 
 .pricing-card.featured {
     border-color: var(--primary);
-    background: linear-gradient(135deg, rgba(233, 30, 99, 0.05) 0%, transparent 100%);
+    background: linear-gradient(135deg, rgba(233, 30, 99, 0.1) 0%, #1a1a1a 100%);
+    box-shadow: 0 8px 24px rgba(233, 30, 99, 0.15);
 }
 
 .pricing-badge {
@@ -558,6 +566,7 @@ body {
     border-radius: 50px;
     font-size: 0.75rem;
     font-weight: 600;
+    box-shadow: 0 4px 10px rgba(233, 30, 99, 0.4);
 }
 
 .pricing-plan-name {
@@ -596,7 +605,7 @@ body {
     gap: 0.75rem;
     padding: 0.75rem 0;
     color: var(--text-secondary);
-    border-bottom: 1px solid var(--border);
+    border-bottom: 1px solid #333333;
 }
 
 .pricing-features li:last-child {
@@ -642,12 +651,13 @@ body {
 }
 
 .faq-item-modern {
-    background: var(--bg-card);
-    border: 1px solid var(--border);
+    background: #1a1a1a;
+    border: 1px solid #333333;
     border-radius: 12px;
     padding: var(--spacing-md);
     margin-bottom: var(--spacing-sm);
     transition: all 0.3s ease;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 .faq-item-modern:hover {

@@ -289,7 +289,13 @@ const Dashboard = () => {
     if (activeTab) {
       const refKey = `${activeInstance.id}-${activeTab.id}`;
       const webview = webviewRefs.current[refKey];
-      if (webview) webview.reload();
+      if (webview) {
+        try {
+          webview.reload();
+        } catch (error) {
+          console.warn('Webview not ready for reload');
+        }
+      }
     }
   };
 
@@ -299,7 +305,13 @@ const Dashboard = () => {
     if (activeTab) {
       const refKey = `${activeInstance.id}-${activeTab.id}`;
       const webview = webviewRefs.current[refKey];
-      if (webview && webview.canGoBack()) webview.goBack();
+      if (webview) {
+        try {
+          if (webview.canGoBack()) webview.goBack();
+        } catch (error) {
+          console.warn('Webview not ready for back navigation');
+        }
+      }
     }
   };
 
@@ -309,7 +321,13 @@ const Dashboard = () => {
     if (activeTab) {
       const refKey = `${activeInstance.id}-${activeTab.id}`;
       const webview = webviewRefs.current[refKey];
-      if (webview && webview.canGoForward()) webview.goForward();
+      if (webview) {
+        try {
+          if (webview.canGoForward()) webview.goForward();
+        } catch (error) {
+          console.warn('Webview not ready for forward navigation');
+        }
+      }
     }
   };
 
@@ -332,23 +350,7 @@ const Dashboard = () => {
 
 
   // Fetch User & Instances
-  useEffect(() => {
-    const init = async () => {
-      // User
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) {
-        setUserProfile({
-          name: user.email?.split('@')[0] || 'User',
-          email: user.email || null,
-          photo: user.user_metadata?.avatar_url || null
-        });
-        fetchInstances(user.id);
-      }
-    };
-    init();
-  }, []);
-
-  const fetchInstances = async (userId: string) => {
+  const fetchInstances = React.useCallback(async (userId: string) => {
     setLoading(true);
     try {
       const { data, error } = await supabase
@@ -366,20 +368,45 @@ const Dashboard = () => {
           active: false,
           status: 'offline',
           hasUnread: false,
-          avatar: `https://api.dicebear.com/7.x/avataaars/svg?seed=${inst.name}`
+          avatar: inst.avatar || `https://api.dicebear.com/7.x/avataaars/svg?seed=${inst.name}`
         }));
         setInstances(formattedInstances);
-        // Do not auto-select first one, let user select
-        if (!activeInstance && formattedInstances.length > 0) {
-          setActiveInstance(formattedInstances[0]);
-        }
+        // Auto-select first instance only if none is selected
+        setActiveInstance((current: any) => {
+          if (!current && formattedInstances.length > 0) {
+            return formattedInstances[0];
+          }
+          return current;
+        });
       }
     } catch (err: any) {
       console.error('Error fetching instances:', err.message);
     } finally {
       setLoading(false);
     }
-  };
+  }, []); // Empty dependencies - function is stable
+
+  useEffect(() => {
+    let mounted = true;
+
+    const init = async () => {
+      // User
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user && mounted) {
+        setUserProfile({
+          name: user.email?.split('@')[0] || 'User',
+          email: user.email || null,
+          photo: user.user_metadata?.avatar_url || null
+        });
+        fetchInstances(user.id);
+      }
+    };
+    init();
+
+    return () => {
+      mounted = false;
+    };
+  }, [fetchInstances]);
 
   const handleInstanceSelect = (inst: any) => {
     setActiveInstance(inst);

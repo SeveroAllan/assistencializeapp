@@ -2,6 +2,7 @@
 const electron = require('electron');
 const { app, BrowserWindow, ipcMain, session, shell } = electron;
 const path = require('path');
+const url = require('url');
 
 // Detecção de ambiente de desenvolvimento
 const isDev = process.env.NODE_ENV !== 'production';
@@ -25,17 +26,30 @@ function createWindow() {
     },
   });
 
-  mainWindow.loadURL(
-    isDev
-      ? 'http://localhost:3000'
-      : `file://${path.join(__dirname, '../build/index.html')}`
-  );
+  // Carregar a URL correta dependendo do ambiente
+  if (isDev) {
+    mainWindow.loadURL('http://localhost:3000');
+  } else {
+    const indexPath = path.join(__dirname, 'index.html');
+    const fileUrl = url.format({
+      pathname: indexPath,
+      protocol: 'file:',
+      slashes: true
+    });
+    mainWindow.loadURL(fileUrl);
+  }
 
   mainWindow.setMenu(null);
 
+  // DevTools apenas em desenvolvimento
   if (isDev) {
-    // mainWindow.webContents.openDevTools();
+    mainWindow.webContents.openDevTools();
   }
+
+  // Log de erros
+  mainWindow.webContents.on('did-fail-load', (event, errorCode, errorDescription) => {
+    console.error('[Electron] Failed to load:', errorCode, errorDescription);
+  });
 }
 
 // Aguardar o app estar pronto antes de criar a janela

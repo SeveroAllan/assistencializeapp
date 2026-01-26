@@ -1,0 +1,19 @@
+LICENÇA DE USO - ASSISTENCIALIZE
+
+Copyright © 2026 Assistencialize. Todos os direitos reservados.
+
+Este software é fornecido "como está", sem garantias de qualquer tipo, expressas ou implícitas.
+
+TERMOS DE USO:
+
+1. Este software é licenciado para uso pessoal e comercial.
+
+2. Você pode instalar e usar este software em quantos computadores desejar.
+
+3. É proibida a redistribuição, modificação ou engenharia reversa deste software sem autorização expressa.
+
+4. O desenvolvedor não se responsabiliza por quaisquer danos diretos ou indiretos causados pelo uso deste software.
+
+5. Ao instalar este software, você concorda com estes termos.
+
+Para mais informações, visite: https://assistencialize.com

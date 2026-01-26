@@ -54,25 +54,30 @@ document.querySelectorAll('.feature-card, .benefit-item, .pricing-card, .faq-ite
 });
 
 // Download button functionality
-const downloadButtons = document.querySelectorAll('a[href="#download"], .btn-hero-primary, .btn-cta-primary');
+const downloadButtons = document.querySelectorAll('a[href="#download"], .btn-hero-primary, .btn-cta-primary, .btn-cta-large');
 
 downloadButtons.forEach(button => {
     button.addEventListener('click', (e) => {
-        // Check if it's actually a download button (not just navigation)
-        if (button.textContent.includes('Baixar') || button.textContent.includes('Download')) {
-            e.preventDefault();
-
-            // Show download modal or redirect to GitHub releases
-            const releaseUrl = 'https://github.com/SeveroAllan/assistencializeapp/releases/latest';
-
-            // Create a temporary notification
-            showNotification('Redirecionando para download...', 'info');
-
-            // Redirect after a short delay
-            setTimeout(() => {
-                window.open(releaseUrl, '_blank');
-            }, 1000);
-        }
+        e.preventDefault();
+        
+        // Path to the installer
+        const installerPath = '/Assistencialize-Setup.exe';
+        
+        // Create a temporary notification
+        showNotification('Iniciando download do instalador...', 'success');
+        
+        // Create a temporary link element to trigger download
+        const link = document.createElement('a');
+        link.href = installerPath;
+        link.download = 'Assistencialize-Setup.exe';
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        
+        // Show success message after a short delay
+        setTimeout(() => {
+            showNotification('Download iniciado! Verifique sua pasta de downloads.', 'success');
+        }, 500);
     });
 });
 

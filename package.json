@@ -65,28 +65,37 @@
   "build": {
     "appId": "com.assistencialize.app",
     "productName": "Assistencialize",
+    "copyright": "Copyright © 2026 Assistencialize",
     "files": [
       "build/**/*",
-      "node_modules/**/*",
-      "public/**/*"
+      "node_modules/**/*"
     ],
+    "extraMetadata": {
+      "main": "build/electron.js"
+    },
     "directories": {
-      "buildResources": "assets"
+      "buildResources": "assets",
+      "output": "dist"
     },
     "win": {
       "target": "nsis",
-      "icon": "public/logo.ico",
-      "publisherName": "Assistencialize"
-    },
-    "mac": {
-      "target": "dmg",
-      "category": "public.app-category.productivity"
+      "icon": "assets/icon.png",
+      "signAndEditExecutable": false,
+      "verifyUpdateCodeSignature": false
     },
     "nsis": {
       "oneClick": false,
       "allowToChangeInstallationDirectory": true,
+      "allowElevation": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico",
       "createDesktopShortcut": true,
-      "createStartMenuShortcut": true
+      "createStartMenuShortcut": true,
+      "shortcutName": "Assistencialize",
+      "license": "LICENSE.txt",
+      "deleteAppDataOnUninstall": false,
+      "runAfterFinish": true
     },
     "publish": [
       {
